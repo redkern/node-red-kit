@@ -9,11 +9,12 @@ Each redkern package has its own repository under the `redkern` GitHub organizat
 | Domain | Package | Requirement prefix | Default internal port |
 | --- | --- | --- | ---: |
 | redis | `@redkern/node-red-redis` | RDS | 9551 |
-| kafka | `@redkern/node-red-kafka` | KFK | - |
+| kafka | `@redkern/node-red-kafka` | KFK | 9555 |
 | gateway | `@redkern/node-red-gateway` | GW | 9552 |
 | prom | `@redkern/node-red-prometheus` | PRM | 9550 |
 | splitter | `@redkern/node-red-flow-splitter` | FS | - |
-| migrate | `@redkern/node-red-migrate` | MIG | - |
+| snowflake | `@redkern/node-red-snowflake` | SNF | 9553 |
+| scheduler | `@redkern/node-red-scheduler` | SCH | 9554 |
 | (kit) | `@redkern/node-red-kit` | KIT | - |
 
 New domains and requirement prefixes are added by pull request. Internal ports may be overridden with `REDKERN_<DOMAIN>_INTERNAL_PORT`.

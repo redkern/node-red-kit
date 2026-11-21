@@ -63,7 +63,7 @@ const k = rk.bind(node);
 ## 5. Secrets and auth
 
 - KIT-SEC-1. `k.readSecret(field, { legacyConfig } = {})` reads runtime credentials after `createNode`, registers values before logging, and returns string/undefined. Palette editor and runtime credential definitions must match; see the palette checklist.
-- KIT-SEC-2. Legacy fallback is opt-in and applies only when the credential property is absent, never when explicitly cleared. Warn once per node; migrate may use an explicit marker where the runtime normalizes absence/empty.
+- KIT-SEC-2. Legacy fallback is opt-in and applies only when the credential property is absent, never when explicitly cleared. Warn once per node; a palette may use an explicit marker where the runtime normalizes absence/empty.
 - KIT-SEC-3. `k.secret(value)` returns idempotent release; close releases automatically. Palette-level value leases are refcounted. Redaction covers all secret lengths, encoded URL representations, configured field names, nested arrays/objects, Error message/stack/cause and cycles without mutating input.
 - KIT-SEC-4. Kit does not migrate historical secrets. If a palette migration moves secrets out of flows or Git history, the palette must rotate them and handle repository/backup history. [palette migration]
 - KIT-SEC-5. Diagnostics pass through kit sanitization. Direct console/raw-response logging and arbitrary payload contents are outside the guarantee and prohibited for secret-bearing values. [review]
