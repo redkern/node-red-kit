@@ -1,7 +1,7 @@
 {
-  "revision": "2026-11-19",
+  "revision": "2026-11-21",
   "stage": "1.1.0",
-  "releaseReady": true,
+  "releaseReady": false,
   "coverage": {
     "command": "npm run test:coverage",
     "lines": 100,
@@ -117,6 +117,8 @@
   "missingRequirements": [],
   "deferredRequirements": {
     "alpha.2": [],
-    "beta.1": []
+    "beta.1": [],
+    "1.2.0": ["KIT-BRK-1", "KIT-BRK-2", "KIT-BRK-3", "KIT-BRK-4", "KIT-BRK-5", "KIT-BRK-6", "KIT-BRK-7", "KIT-BRK-8", "KIT-BRK-9", "KIT-BRK-10", "KIT-BRK-11", "KIT-BRK-12", "KIT-BRK-13"],
+    "1.3.0": ["KIT-CT-1", "KIT-CT-2", "KIT-CT-3", "KIT-CT-4", "KIT-CT-5", "KIT-CT-6", "KIT-CT-7", "KIT-CT-8", "KIT-INS-1", "KIT-INS-2", "KIT-INS-3", "KIT-INS-4", "KIT-INS-5", "KIT-INS-6", "KIT-INS-7", "KIT-INS-8", "KIT-ED-1", "KIT-ED-2", "KIT-ED-3", "KIT-ED-4", "KIT-ED-5", "KIT-ED-6", "KIT-ED-7", "KIT-ED-8"]
   }
 }

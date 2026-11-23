@@ -105,6 +105,14 @@ module.exports = function (RED) {
 
 When `init` receives `metrics: { contentType, metrics }`, each node holds at most one lease from `k.metrics.acquire()` at a time; it can release and reacquire it, and the lease is released automatically on close. Disabled nodes and nodes with invalid configuration cannot acquire it. The palette-level source registers on the first lease, unregisters on the last, and re-announces after `redkern:metrics:discover`. V1 accepts only Prometheus text 0.0.4. The metrics receiver/aggregator remains palette-owned rather than part of kit.
 
+## Circuit breaker (1.2.0, specified)
+
+`createBreaker({ name, store, isFailure, ... })` returns a breaker whose `acquire()` yields a permit (`success`, `failure`, `ignore`) or a denial with `retryAfterMs`. Outcomes are counted per process; state is shared through `createMemoryBreakerStore()` or `createRedisBreakerStore(handle, { key })` from `@redkern/node-red-kit/redis`. See spec section 7.1.
+
+## Connection test and inspect (1.3.0, specified)
+
+`init({ connectionTest: { timeoutMs } })` adds `POST <routeBase>/connection/test`; a config node registers its probe with `k.connectionTest(async ({ signal }) => details)`. Only the deployed configuration on the instance serving the editor is tested. `init({ inspect: { views } })` adds read-only `GET <routeBase>/inspect/<view>` routes; nodes join a view with `k.inspect.add(view, value)` and `collect` returns a validated table/kv model. The browser side ships as an inert template behind `@redkern/node-red-kit/editor`, which palettes vendor into `resources/` and load as `RedkernEditor.v1`. See spec sections 6.1-6.3.
+
 ## Redis client factory
 
 The `@redkern/node-red-kit/redis` subpath exports `createRedisClient`, `classifyRedisError`, `defineScripts`, and `hashTag`. The palette passes its ioredis constructor; the kit does not install or import ioredis. The factory returns a lazy handle with `client`, `connect()`, `close()`, and synchronous `force()`. Role options disable offline command buffering and hidden command replay. Standalone is integration-tested; cluster/TLS/fault-injection acceptance is still required before stable release.

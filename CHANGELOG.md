@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+Specification only; implementation pending review.
+
+### 1.2.0 (critical, first)
+
+- KIT-BRK: `createBreaker` circuit breaker with closed/open/halfOpen states, failure-rate and consecutive-failure trips, bounded half-open probes, exponential open period, generation-checked permits, and `onStateChange`. Stores: `createMemoryBreakerStore` and `createRedisBreakerStore` (`./redis`, Lua CAS, probe slots with expiry, local fallback on Redis outage).
+
+### 1.3.0 (parked)
+
+- KIT-CT: standard config-node connection test route `POST <routeBase>/connection/test` and `k.connectionTest(fn)`; deployed configuration only.
+- KIT-INS: read-only inspect views `GET <routeBase>/inspect/<view>` with a validated table/kv model and `k.inspect.add`.
+- KIT-ED: inert `./editor` template (`RedkernEditor.v1`: connectionTest, inspect, table, dialog) vendored by palettes into `resources/`.
+
 ## 1.1.0 - 2026-11-19
 
 Specification-compliance release. Several changes tighten unsafe behavior; review the migration notes before upgrading a palette.
