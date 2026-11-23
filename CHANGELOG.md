@@ -1,18 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 - 2026-11-23
 
-Specification only; implementation pending review.
+Adds the circuit breaker and Redis coordination primitives for multi-pod palettes. No breaking changes to 1.1.0 APIs.
 
-### 1.2.0 (critical, first)
-
-- KIT-BRK: `createBreaker` circuit breaker with closed/open/halfOpen states, failure-rate and consecutive-failure trips, bounded half-open probes, exponential open period, generation-checked permits, and `onStateChange`. Stores: `createMemoryBreakerStore` and `createRedisBreakerStore` (`./redis`, Lua CAS, probe slots with expiry, local fallback on Redis outage).
-
-### 1.3.0 (parked)
-
-- KIT-CT: standard config-node connection test route `POST <routeBase>/connection/test` and `k.connectionTest(fn)`; deployed configuration only.
-- KIT-INS: read-only inspect views `GET <routeBase>/inspect/<view>` with a validated table/kv model and `k.inspect.add`.
-- KIT-ED: inert `./editor` template (`RedkernEditor.v1`: connectionTest, inspect, table, dialog) vendored by palettes into `resources/`.
+- KIT-BRK: `createBreaker` circuit breaker with closed/open/halfOpen states, failure-rate and consecutive-failure trips, bounded half-open probes, exponential open period, generation-checked permits, `onStateChange`, `forceOpen`, `reset`, and `snapshot`. Stores: `createMemoryBreakerStore` and `createRedisBreakerStore` (`./redis`, one hash with Lua CAS, expiring probe slots, process-local fallback on Redis outage).
+- KIT-CRD: `createCoord(client)` (`./redis`) with `gcra`, `windowLimit`, `claim`/`commit`/`release`, `semaphore` with fencing tokens, `delayedQueue` with visibility timeouts and tags, `tickLock`, `casHash`, and `readHash`. All decisions run in Lua with Redis `TIME`, every key carries one hash tag, and key formats are a documented contract. Requires Redis 6.2 or newer.
+- New `./testing` subpath: `createVirtualClock` and `createFakeCoord`, an in-memory coord that passes the same contract suite as Redis standalone and Redis Cluster.
+- Connection test, inspect, and the editor template move to the 1.3.0 draft in `docs/spec-1.3.0.md`.
 
 ## 1.1.0 - 2026-11-19
 

@@ -29,7 +29,7 @@ if (!fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8').includes(`## ${man
 
 const allowedFiles = new Set([
   'CHANGELOG.md', 'LICENSE', 'README.md', 'SECURITY.md', 'package.json',
-  'index.js', 'index.d.ts', 'redis.js', 'redis.d.ts'
+  'index.js', 'index.d.ts', 'redis.js', 'redis.d.ts', 'testing.js', 'testing.d.ts'
 ]);
 const unexpected = [];
 for (const file of packed.files) {

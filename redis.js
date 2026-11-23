@@ -241,4 +241,7 @@ function configError(message) {
   return Object.assign(new Error(message), { name: 'ConfigError', code: 'CONFIG_INVALID' });
 }
 
-module.exports = { createRedisClient, classifyRedisError, defineScripts, hashTag };
+const { createCoord } = require('./lib/coord.js');
+const { createRedisBreakerStore } = require('./lib/breaker-redis.js');
+
+module.exports = { createRedisClient, classifyRedisError, defineScripts, hashTag, createRedisBreakerStore, createCoord };

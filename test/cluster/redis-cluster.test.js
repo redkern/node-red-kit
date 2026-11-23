@@ -5,7 +5,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { once } = require('node:events');
 const Redis = require('ioredis');
-const { createRedisClient } = require('../../redis');
+const { createRedisClient, createCoord, createRedisBreakerStore } = require('../../redis');
+const { createBreaker } = require('../..');
+const { coordContract } = require('../contract/coord-contract.js');
 
 const nodes = ['redis-1', 'redis-2', 'redis-3'].map((host) => ({ host, port: 6379 }));
 const natMap = Object.fromEntries(Array.from({ length: 6 }, (_, index) => [
@@ -194,4 +196,53 @@ test('KIT-RDS-9 validates a TLS Redis Cluster, replica failover, and fault-proxy
     handle.force();
     assert.ok(errors.every((error) => error && typeof error.message === 'string'));
   }
+});
+let coordHandle;
+
+test('KIT-CRD-9 cluster coord handle connects', async () => {
+  coordHandle = createClusterHandle();
+  await coordHandle.connect();
+});
+
+const contract = coordContract({
+  label: 'cluster',
+  coord: () => createCoord(coordHandle.client),
+  wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  now: async () => {
+    const [seconds, micros] = await coordHandle.client.time();
+    return Number(seconds) * 1000 + Math.floor(Number(micros) / 1000);
+  },
+  prefix: 'redkern-cluster'
+});
+
+test('KIT-CRD-2 cluster gcra allows the burst, denies with a retry hint, and recovers', () => contract['KIT-CRD-2 gcra allows the burst, denies with a retry hint, and recovers']());
+test('KIT-CRD-3 cluster windowLimit checks every window atomically and reports retry time', () => contract['KIT-CRD-3 windowLimit checks every window atomically and reports retry time']());
+test('KIT-CRD-4 cluster claim, commit and release follow the token', () => contract['KIT-CRD-4 claim, commit and release follow the token']());
+test('KIT-CRD-5 cluster semaphore bounds holders, keeps fences, and expires leases', () => contract['KIT-CRD-5 semaphore bounds holders, keeps fences, and expires leases']());
+test('KIT-CRD-6 cluster delayed queue schedules, claims, acks, nacks and expires visibility', () => contract['KIT-CRD-6 delayed queue schedules, claims, acks, nacks and expires visibility']());
+test('KIT-CRD-6 cluster cancelByTag works in batches', () => contract['KIT-CRD-6 cancelByTag works in batches']());
+test('KIT-CRD-6 cluster claim orders equal due times by id and honours the batch size', () => contract['KIT-CRD-6 claim orders equal due times by id and honours the batch size']());
+test('KIT-CRD-7 cluster tickLock admits one caller per scheduled tick', () => contract['KIT-CRD-7 tickLock admits one caller per scheduled tick']());
+test('KIT-CRD-8 cluster casHash applies hash and queue changes only on the expected revision', () => contract['KIT-CRD-8 casHash applies hash and queue changes only on the expected revision']());
+
+test('KIT-BRK-13 breaker Redis store keeps its keys in one cluster slot', async () => {
+  const changes = [];
+  const breaker = createBreaker({
+    name: 'cluster',
+    store: createRedisBreakerStore(coordHandle, { key: `redkern-cluster:cb:{slot-${process.pid}}` }),
+    isFailure: () => true,
+    consecutiveFailures: 1,
+    stateCacheMs: 0,
+    openMs: 100,
+    closeAfterSuccesses: 1,
+    onStateChange: (change) => changes.push(change.to)
+  });
+  await (await breaker.acquire()).failure(new Error('down'));
+  await new Promise((resolve) => setTimeout(resolve, 120));
+  const probe = await breaker.acquire();
+  assert.equal(probe.allowed, true);
+  await probe.success();
+  assert.deepEqual(changes, ['open', 'halfOpen', 'closed']);
+  breaker.close();
+  await coordHandle.close();
 });

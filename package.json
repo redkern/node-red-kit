@@ -1,6 +1,6 @@
 {
   "name": "@redkern/node-red-kit",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Shared runtime library for redkern Node-RED palettes",
   "license": "Apache-2.0",
   "repository": {
@@ -32,6 +32,10 @@
       "types": "./redis.d.ts",
       "default": "./redis.js"
     },
+    "./testing": {
+      "types": "./testing.d.ts",
+      "default": "./testing.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -39,6 +43,8 @@
     "index.d.ts",
     "redis.js",
     "redis.d.ts",
+    "testing.js",
+    "testing.d.ts",
     "lib/",
     "README.md",
     "CHANGELOG.md",
@@ -54,7 +60,7 @@
     "check:release": "node scripts/check-release.js",
     "check:pack": "node scripts/check-pack.js",
     "lint:runtime": "node scripts/check-runtime-apis.js",
-    "test:coverage": "c8 --check-coverage --lines 100 --branches 100 --functions 100 --include='index.js' --include='redis.js' --include='lib/**/*.js' node --unhandled-rejections=strict --test test/unit/*.test.js",
+    "test:coverage": "c8 --check-coverage --lines 100 --branches 100 --functions 100 --include='index.js' --include='redis.js' --include='testing.js' --include='lib/**/*.js' node --unhandled-rejections=strict --test test/unit/*.test.js",
     "typecheck": "npm run types:build && tsc --noEmit",
     "types:build": "node scripts/clean-types.js && tsc --declaration --emitDeclarationOnly && node scripts/copy-types.js"
   },

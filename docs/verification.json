@@ -1,7 +1,7 @@
 {
-  "revision": "2026-11-21",
-  "stage": "1.1.0",
-  "releaseReady": false,
+  "revision": "2026-11-23",
+  "stage": "1.2.0",
+  "releaseReady": true,
   "coverage": {
     "command": "npm run test:coverage",
     "lines": 100,
@@ -113,12 +113,33 @@
     ,{ "id": "KIT-NR-5", "stage": "alpha.1", "method": "scope", "scope": "palette", "evidence": "scripts/check-pack.js confirms the kit ships no node help files; see docs/palette-publication.md for help obligations", "status": "not-applicable" }
     ,{ "id": "KIT-RDS-9", "stage": "beta.1", "method": "ci", "evidence": "npm run test:integration:cluster: test/cluster/redis-cluster.test.js: KIT-RDS-9 validates a TLS Redis Cluster, replica failover, and fault-proxy reconnect", "status": "passed" }
     ,{ "id": "KIT-SEC-4", "stage": "alpha.1", "method": "scope", "scope": "palette", "evidence": "scripts/check-pack.js confirms the kit ships no credential migration; docs/palette-publication.md requires secret rotation and Git-history/backup handling for palette migrations", "status": "not-applicable" }
+    ,{ "id": "KIT-BRK-1", "stage": "1.2.0", "method": "test", "evidence": "test/unit/breaker.test.js: KIT-BRK-1 createBreaker validates options and rejects unknown keys", "status": "passed" }
+    ,{ "id": "KIT-BRK-2", "stage": "1.2.0", "method": "test", "evidence": "test/unit/breaker.test.js: KIT-BRK-2 defaults trip on 10 consecutive failures and hold for 30 seconds", "status": "passed" }
+    ,{ "id": "KIT-BRK-3", "stage": "1.2.0", "method": "test", "evidence": "test/unit/breaker.test.js: KIT-BRK-3 failure rate trips, open becomes halfOpen, probes close, and probe failure doubles the open period; test/unit/breaker.test.js: KIT-BRK-3 failures outside the window do not count toward the rate", "status": "passed" }
+    ,{ "id": "KIT-BRK-4", "stage": "1.2.0", "method": "test", "evidence": "test/unit/breaker.test.js: KIT-BRK-4 permits settle once and isFailure decides what counts", "status": "passed" }
+    ,{ "id": "KIT-BRK-5", "stage": "1.2.0", "method": "test", "evidence": "test/unit/breaker.test.js: KIT-BRK-5 halfOpen admits a bounded number of probes and expired probe slots are reclaimed; test/integration/coord.test.js: KIT-BRK-11 Redis breaker store keeps one hash, CAS transitions, and expiring probe slots", "status": "passed" }
+    ,{ "id": "KIT-BRK-6", "stage": "1.2.0", "method": "test", "evidence": "test/unit/breaker.test.js: KIT-BRK-6 late outcomes from an earlier generation are ignored", "status": "passed" }
+    ,{ "id": "KIT-BRK-7", "stage": "1.2.0", "method": "test", "evidence": "test/unit/breaker.test.js: KIT-BRK-7 openError carries only the documented fields", "status": "passed" }
+    ,{ "id": "KIT-BRK-8", "stage": "1.2.0", "method": "test", "evidence": "test/unit/breaker.test.js: KIT-BRK-8 a lost compare-and-set adopts the stored state and shared state is cached; test/integration/coord.test.js: KIT-BRK-13 two breakers race on one Redis store and exactly one transition wins", "status": "passed" }
+    ,{ "id": "KIT-BRK-9", "stage": "1.2.0", "method": "test", "evidence": "test/unit/breaker.test.js: KIT-BRK-9 onStateChange errors are logged and never reach callers", "status": "passed" }
+    ,{ "id": "KIT-BRK-10", "stage": "1.2.0", "method": "test", "evidence": "test/unit/breaker.test.js: KIT-BRK-10 forceOpen, reset, snapshot and close support operators", "status": "passed" }
+    ,{ "id": "KIT-BRK-11", "stage": "1.2.0", "method": "test", "evidence": "test/unit/breaker.test.js: KIT-BRK-11 store outages fall back to process-local state, log once per code, and resynchronize; test/unit/breaker.test.js: KIT-BRK-11 memory store compare-and-set, probe slots, and Redis store validation; test/integration/coord.test.js: KIT-BRK-11 Redis breaker store keeps one hash, CAS transitions, and expiring probe slots; test/integration/coord.test.js: KIT-BRK-11 breaker keeps working on local state when Redis is unavailable", "status": "passed" }
+    ,{ "id": "KIT-BRK-12", "stage": "1.2.0", "method": "test", "evidence": "test/unit/breaker.test.js: KIT-BRK-12 openUntil is an absolute timestamp from the transitioning clock", "status": "passed" }
+    ,{ "id": "KIT-BRK-13", "stage": "1.2.0", "method": "test", "evidence": "test/unit/breaker.test.js: KIT-BRK-13 concurrent failures in one process start a single transition; test/integration/coord.test.js: KIT-BRK-13 two breakers race on one Redis store and exactly one transition wins; test/cluster/redis-cluster.test.js: KIT-BRK-13 breaker Redis store keeps its keys in one cluster slot", "status": "passed" }
+    ,{ "id": "KIT-CRD-1", "stage": "1.2.0", "method": "test", "evidence": "test/unit/coord.test.js: KIT-CRD-1 createCoord defines versioned scripts once per client and requires a client; test/unit/coord.test.js: KIT-CRD-1 primitives reject invalid keys and options before any I/O", "status": "passed" }
+    ,{ "id": "KIT-CRD-2", "stage": "1.2.0", "method": "test", "evidence": "test/unit/coord.test.js: KIT-CRD-2 fake gcra allows the burst, denies with a retry hint, and recovers; test/integration/coord.test.js: KIT-CRD-2 redis gcra allows the burst, denies with a retry hint, and recovers; test/cluster/redis-cluster.test.js: KIT-CRD-2 cluster gcra allows the burst, denies with a retry hint, and recovers", "status": "passed" }
+    ,{ "id": "KIT-CRD-3", "stage": "1.2.0", "method": "test", "evidence": "test/unit/coord.test.js: KIT-CRD-3 fake windowLimit checks every window atomically and reports retry time; test/integration/coord.test.js: KIT-CRD-3 redis windowLimit checks every window atomically and reports retry time; test/cluster/redis-cluster.test.js: KIT-CRD-3 cluster windowLimit checks every window atomically and reports retry time", "status": "passed" }
+    ,{ "id": "KIT-CRD-4", "stage": "1.2.0", "method": "test", "evidence": "test/unit/coord.test.js: KIT-CRD-4 fake claim, commit and release follow the token; test/integration/coord.test.js: KIT-CRD-4 redis claim, commit and release follow the token; test/cluster/redis-cluster.test.js: KIT-CRD-4 cluster claim, commit and release follow the token", "status": "passed" }
+    ,{ "id": "KIT-CRD-5", "stage": "1.2.0", "method": "test", "evidence": "test/unit/coord.test.js: KIT-CRD-5 fake semaphore bounds holders, keeps fences, and expires leases; test/integration/coord.test.js: KIT-CRD-5 redis semaphore bounds holders, keeps fences, and expires leases; test/cluster/redis-cluster.test.js: KIT-CRD-5 cluster semaphore bounds holders, keeps fences, and expires leases", "status": "passed" }
+    ,{ "id": "KIT-CRD-6", "stage": "1.2.0", "method": "test", "evidence": "test/unit/coord.test.js: KIT-CRD-6 fake delayed queue schedules, claims, acks, nacks and expires visibility; test/integration/coord.test.js: KIT-CRD-6 redis delayed queue schedules, claims, acks, nacks and expires visibility; test/cluster/redis-cluster.test.js: KIT-CRD-6 cluster delayed queue schedules, claims, acks, nacks and expires visibility; test/unit/coord.test.js: KIT-CRD-6 fake cancelByTag works in batches; test/integration/coord.test.js: KIT-CRD-6 redis cancelByTag works in batches; test/cluster/redis-cluster.test.js: KIT-CRD-6 cluster cancelByTag works in batches; test/unit/coord.test.js: KIT-CRD-6 fake claim orders equal due times by id and honours the batch size; test/integration/coord.test.js: KIT-CRD-6 redis claim orders equal due times by id and honours the batch size; test/cluster/redis-cluster.test.js: KIT-CRD-6 cluster claim orders equal due times by id and honours the batch size", "status": "passed" }
+    ,{ "id": "KIT-CRD-7", "stage": "1.2.0", "method": "test", "evidence": "test/unit/coord.test.js: KIT-CRD-7 fake tickLock admits one caller per scheduled tick; test/integration/coord.test.js: KIT-CRD-7 redis tickLock admits one caller per scheduled tick; test/cluster/redis-cluster.test.js: KIT-CRD-7 cluster tickLock admits one caller per scheduled tick", "status": "passed" }
+    ,{ "id": "KIT-CRD-8", "stage": "1.2.0", "method": "test", "evidence": "test/unit/coord.test.js: KIT-CRD-8 fake casHash applies hash and queue changes only on the expected revision; test/integration/coord.test.js: KIT-CRD-8 redis casHash applies hash and queue changes only on the expected revision; test/cluster/redis-cluster.test.js: KIT-CRD-8 cluster casHash applies hash and queue changes only on the expected revision", "status": "passed" }
+    ,{ "id": "KIT-CRD-9", "stage": "1.2.0", "method": "test", "evidence": "test/unit/coord.test.js: KIT-CRD-9 virtual clock and fake coord validate their inputs; test/cluster/redis-cluster.test.js: KIT-CRD-9 cluster coord handle connects", "status": "passed" }
+    ,{ "id": "KIT-CRD-10", "stage": "1.2.0", "method": "test", "evidence": "test/unit/coord.test.js: KIT-CRD-10 createCoord maps script replies and passes the documented arguments; test/integration/coord.test.js: KIT-CRD-10 coord keys follow the documented formats", "status": "passed" }
   ],
   "missingRequirements": [],
   "deferredRequirements": {
     "alpha.2": [],
-    "beta.1": [],
-    "1.2.0": ["KIT-BRK-1", "KIT-BRK-2", "KIT-BRK-3", "KIT-BRK-4", "KIT-BRK-5", "KIT-BRK-6", "KIT-BRK-7", "KIT-BRK-8", "KIT-BRK-9", "KIT-BRK-10", "KIT-BRK-11", "KIT-BRK-12", "KIT-BRK-13"],
-    "1.3.0": ["KIT-CT-1", "KIT-CT-2", "KIT-CT-3", "KIT-CT-4", "KIT-CT-5", "KIT-CT-6", "KIT-CT-7", "KIT-CT-8", "KIT-INS-1", "KIT-INS-2", "KIT-INS-3", "KIT-INS-4", "KIT-INS-5", "KIT-INS-6", "KIT-INS-7", "KIT-INS-8", "KIT-ED-1", "KIT-ED-2", "KIT-ED-3", "KIT-ED-4", "KIT-ED-5", "KIT-ED-6", "KIT-ED-7", "KIT-ED-8"]
+    "beta.1": []
   }
 }

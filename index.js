@@ -3,6 +3,7 @@
 const naming = require('./lib/naming.js');
 const config = require('./lib/config.js');
 const resilience = require('./lib/resilience.js');
+const breaker = require('./lib/breaker.js');
 const { init } = require('./lib/init.js');
 const { requireSecret } = require('./lib/secrets.js');
 const auth = require('./lib/auth.js');
@@ -12,6 +13,7 @@ module.exports = {
   ...naming,
   ...config,
   ...resilience,
+  ...breaker,
   ...auth,
   PublicError: auth.PublicError,
   requireSecret,

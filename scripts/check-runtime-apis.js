@@ -66,9 +66,18 @@ for (const name of files) {
   for (const [label, pattern] of forbidden) {
     if (pattern.test(source)) violations.push(`${name}: forbidden ${label}`);
   }
+  if (name !== 'coord-fake.js' && /require\s*\(\s*['"](?:\.\.\/testing|\.\/coord-fake)/.test(source)) {
+    violations.push(`${name}: runtime modules must not require the testing subpath`);
+  }
   const envReads = source.match(/\bprocess\.env\b/g) || [];
   if (envReads.length && name !== 'config.js') violations.push(`${name}: process.env is only allowed in config.js readEnv`);
   if (name === 'config.js' && envReads.length !== 1) violations.push('config.js: readEnv must be the only process.env reader');
+}
+
+for (const entry of ['index.js', 'redis.js']) {
+  if (/require\s*\(\s*['"]\.\/(?:testing|lib\/coord-fake)/.test(fs.readFileSync(path.join(root, entry), 'utf8'))) {
+    violations.push(`${entry}: runtime entry points must not require the testing subpath`);
+  }
 }
 
 if (violations.length) throw new Error(violations.join('\n'));

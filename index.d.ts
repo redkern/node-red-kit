@@ -4,6 +4,8 @@ declare const _exports: {
     init: typeof init;
     secureCompare: typeof auth.secureCompare;
     extractToken: typeof auth.extractToken;
+    createBreaker: typeof breaker.createBreaker;
+    createMemoryBreakerStore: typeof breaker.createMemoryBreakerStore;
     backoff: typeof resilience.backoff;
     sleep: typeof resilience.sleep;
     retry: typeof resilience.retry;
@@ -21,6 +23,7 @@ export = _exports;
 import auth = require("./lib/auth.js");
 import { requireSecret } from "./lib/secrets.js";
 import { init } from "./lib/init.js";
+import breaker = require("./lib/breaker.js");
 import resilience = require("./lib/resilience.js");
 import config = require("./lib/config.js");
 import naming = require("./lib/naming.js");

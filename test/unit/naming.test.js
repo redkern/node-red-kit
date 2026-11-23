@@ -43,10 +43,14 @@ test('instanceId uses the operating system hostname and ignores HOSTNAME', () =>
 
 test('declared Redis subpath resolves and deep imports stay closed', () => {
   const redis = require('@redkern/node-red-kit/redis');
-  for (const name of ['createRedisClient', 'classifyRedisError', 'defineScripts', 'hashTag']) {
+  for (const name of ['createRedisClient', 'classifyRedisError', 'defineScripts', 'hashTag', 'createRedisBreakerStore', 'createCoord']) {
     assert.equal(typeof redis[name], 'function');
   }
   assert.throws(() => redis.createRedisClient(), /Redis options are required/);
   assert.equal(redis.hashTag('stream', 'group'), 'stream:{group}');
   assert.throws(() => require('@redkern/node-red-kit/lib/http.js'), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
+  const testing = require('@redkern/node-red-kit/testing');
+  assert.deepEqual(Object.keys(testing).sort(), ['createFakeCoord', 'createVirtualClock']);
+  assert.throws(() => require('@redkern/node-red-kit/lib/coord.js'), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
+  assert.throws(() => require('@redkern/node-red-kit/editor'), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
 });
