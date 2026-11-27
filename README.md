@@ -69,6 +69,15 @@ Secrets declared in `init({ secrets })` are read from `REDKERN_<DOMAIN>_<NAME>_T
 
 `k.track(promise, { label, key })` consumes rejection and resolves to a boolean. Managed input, startup, track, close, and HTTP operations take a redaction snapshot when they start, so a secret stays masked even if its owner (for example a config node) closes first. Work that settles after its timeout or after close is reported only as `LATE_OPERATION_COMPLETED` or `LATE_OPERATION_FAILED` with an operation ID; the original error or result is never serialized. `classifyError(error)` returns `config`, `auth`, `transient`, or `stop` (AbortError). `backoff(options)` returns `next()`/`reset()`. `sleep(ms, signal)` is abortable. `retry(fn, options)` invokes `fn({ attempt, signal })` and retries only when its explicit `retryOn(error)` predicate allows it. `withTimeout(promise, ms, options)` stops waiting but does not cancel the underlying operation. `createLimiter({ concurrency, maxQueue })` returns `run`, `close`, and `stats`.
 
+## Trace propagation
+
+`k.trace.extract(msg, headers)` validates a W3C version 00 `traceparent` string or Buffer and
+stores it in `msg.redkern.trace.traceparent`. `k.trace.inject(msg, headers)` writes the same value
+as a lowercase `traceparent` header without overwriting an existing header (case-insensitive).
+Each returns a boolean. Invalid context is ignored and logged without its value; extraction clears
+stale message trace context when no valid header exists. This propagates existing context only:
+it does not create IDs or spans and does not handle `tracestate` or baggage.
+
 ## Authentication and admin routes
 
 `secureCompare(expected, supplied)` uses fresh-key HMAC digests and `timingSafeEqual`. `extractToken(req)` accepts an unambiguous Bearer or `x-api-key` header; query tokens are rejected. `requireSecret(k, value, label)` validates a required node secret. `PublicError(status, message, { code })` represents a public 4xx response.

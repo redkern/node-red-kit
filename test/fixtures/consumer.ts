@@ -13,6 +13,12 @@ const real: typeof coord.gcra = redis.createCoord({} as never).gcra;
 
 function registerInput(node: object): void {
   const k = kit.init({} as never, { domain: 'redis' }).bind(node);
+  const message: kit.TraceMessage = {};
+  const carrier: kit.TraceCarrier = {};
+  const extracted: boolean = k.trace.extract(message, carrier);
+  const injected: boolean = k.trace.inject(message, carrier);
+  void extracted;
+  void injected;
   k.onInput(async () => {}, {
     concurrency: 1,
     onError(error, { stage, code }) {

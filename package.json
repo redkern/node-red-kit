@@ -1,6 +1,6 @@
 {
   "name": "@redkern/node-red-kit",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Shared runtime library for redkern Node-RED palettes",
   "license": "Apache-2.0",
   "repository": {

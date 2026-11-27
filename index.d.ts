@@ -1,3 +1,6 @@
+declare namespace _exports {
+    export { TraceContext, TraceMessage, TraceCarrier };
+}
 declare const _exports: {
     PublicError: typeof auth.PublicError;
     requireSecret: typeof requireSecret;
@@ -20,6 +23,9 @@ declare const _exports: {
     instanceId: typeof naming.instanceId;
 };
 export = _exports;
+type TraceContext = import("./lib/trace.js").TraceContext;
+type TraceMessage = import("./lib/trace.js").TraceMessage;
+type TraceCarrier = import("./lib/trace.js").TraceCarrier;
 import auth = require("./lib/auth.js");
 import { requireSecret } from "./lib/secrets.js";
 import { init } from "./lib/init.js";

@@ -55,6 +55,10 @@ export function init(RED: any, options: any): {
             debug: (message: any, options: any) => void;
             dispose(): void;
         };
+        trace: {
+            extract(msg: import("./trace.js").TraceMessage, carrier: import("./trace.js").TraceCarrier): boolean;
+            inject(msg: import("./trace.js").TraceMessage, carrier: import("./trace.js").TraceCarrier): boolean;
+        };
         status: {
             (state: any, text: any): void;
             dispose: () => void;

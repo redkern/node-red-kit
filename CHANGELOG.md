@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0 - 2026-11-28
+
+- Bound nodes expose `k.trace.extract` and `k.trace.inject` for message-scoped W3C traceparent version 00 propagation.
+
 ## 1.3.0 - 2026-11-27
 
 Adds the `onInput` `onError` callback. No breaking changes to 1.2.0 APIs.
