@@ -1,6 +1,6 @@
 # @redkern/node-red-kit Specification
 
-Revision: 2026-11-23. Release 1.2.0 adds the circuit breaker (section 7.1) and coordination primitives (section 8.1). Connection test, inspect, and the editor template are parked for 1.3.0 in [spec-1.3.0.md](spec-1.3.0.md). Normative Node-RED integration sources are listed in [standard.md](standard.md) and linked from [README.md](../README.md). This file is the requirement-ID source consumed by `check-req-ids`; implementation status is recorded separately in `verification.json`.
+Revision: 2026-11-27. Release 1.3.0 adds the `onInput` `onError` callback (KIT-ASYNC-7). Release 1.2.0 added the circuit breaker (section 7.1) and coordination primitives (section 8.1). Connection test, inspect, and the editor template are parked for 1.4.0 in [spec-1.4.0.md](spec-1.4.0.md). Normative Node-RED integration sources are listed in [standard.md](standard.md) and linked from [README.md](../README.md). This file is the requirement-ID source consumed by `check-req-ids`; implementation status is recorded separately in `verification.json`.
 
 ## 1. Purpose and boundaries
 
@@ -140,6 +140,7 @@ catch (error) { permit.failure(error); throw error; }
 - KIT-ASYNC-4. Native input send/done and message identity/properties follow Node-RED semantics; no Node-RED 0.x support.
 - KIT-ASYNC-5. Guarded send after completion/timeout/close is ignored and diagnosed; close drains queued/active work against one deadline.
 - KIT-ASYNC-6. Palette source nodes use `node.send`; EventEmitter errors are handled; payload type behavior is palette-documented. [palette]
+- KIT-ASYNC-7. `onInput` accepts an optional `onError(error, { stage, code })` callback, called exactly once for every message that is rejected or fails, independent of `errorOutput`. `stage` is `config`, `startup`, `startup_queue`, `queue`, `handler`, or `close`; `code` is the error code or `INPUT_ERROR`; `error` is the sanitized error. The callback runs after errorOutput routing or native `done`, which it does not change. Successful input, a disabled palette, and late settlements do not call it. Sync throws and async rejections from the callback are caught and logged as `INPUT_ON_ERROR_FAILED` without their content.
 - KIT-LOG-1. Logger redacts before Node-RED logging, deduplicates only explicit keys/codes, emits trailing suppression summaries, and bounds its LRU at 256.
 - KIT-LOG-2. Logs carry domain/node or explicit plugin identity and safe correlation ID.
 - KIT-LOG-3. Status color/shape map is shared; text is at most 19 code points; system overlays preserve lower-priority state.

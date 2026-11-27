@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { getEventListeners } = require('node:events');
 const { backoff, sleep, retry, withTimeout, createLimiter, classifyError } = require('../../lib/resilience');
 
 test('backoff supports bounds, reset, and invalid options', () => {
@@ -87,6 +88,53 @@ test('limiter rejects queued work when its signal aborts', async () => {
   await first;
 });
 
+test('limiter shares one abort listener and cancels only queued work for that signal', async () => {
+  const limiter = createLimiter({ concurrency: 1, maxQueue: 1000 });
+  let release;
+  const controller = new AbortController();
+  const first = limiter.run(() => new Promise((resolve) => { release = resolve; }), { signal: controller.signal });
+  const cancelled = [];
+  for (let index = 0; index < 1000; index += 1) {
+    cancelled.push(limiter.run(() => assert.fail('aborted queued work executed'), { signal: controller.signal }));
+  }
+  const settled = Promise.allSettled(cancelled);
+  assert.equal(getEventListeners(controller.signal, 'abort').length, 1);
+  controller.abort();
+  for (const result of await settled) {
+    assert.equal(result.status, 'rejected');
+    assert.equal(result.reason.name, 'AbortError');
+  }
+  assert.equal(limiter.pending, 0);
+  assert.equal(getEventListeners(controller.signal, 'abort').length, 0);
+  release('active');
+  assert.equal(await first, 'active');
+});
+
+test('limiter preserves FIFO across different signals and releases listeners on drain and close', async () => {
+  const limiter = createLimiter({ concurrency: 1, maxQueue: 4 });
+  let release;
+  const first = limiter.run(() => new Promise((resolve) => { release = resolve; }));
+  const a = new AbortController();
+  const b = new AbortController();
+  const order = [];
+  const cancelled = limiter.run(() => assert.fail('cancelled work executed'), { signal: a.signal });
+  const kept = [1, 2].map((n) => limiter.run(() => { order.push(n); }, { signal: b.signal }));
+  a.abort();
+  await assert.rejects(cancelled, { name: 'AbortError' });
+  release();
+  await Promise.all([first, ...kept]);
+  assert.deepEqual(order, [1, 2]);
+  assert.equal(getEventListeners(b.signal, 'abort').length, 0);
+
+  let finish;
+  const active = limiter.run(() => new Promise((resolve) => { finish = resolve; }));
+  const queued = limiter.run(() => assert.fail('closed work executed'), { signal: b.signal });
+  limiter.close();
+  await assert.rejects(queued, { name: 'AbortError' });
+  assert.equal(getEventListeners(b.signal, 'abort').length, 0);
+  finish();
+  await active;
+});
 test('limiter exposes stats, closes queued work, and rejects future work', async () => {
   const limiter = createLimiter({ concurrency: 1, maxQueue: 1 });
   let release;

@@ -1,6 +1,6 @@
-# @redkern/node-red-kit 1.3.0 Draft
+# @redkern/node-red-kit 1.4.0 Draft
 
-Parked requirements for release 1.3.0. They move into [spec.md](spec.md) when 1.3.0 work starts; until then they are outside the requirement gate and do not block 1.2.0.
+Parked requirements for release 1.4.0 (moved from the 1.3.0 draft when 1.3.0 shipped the `onInput` `onError` callback alone). They move into [spec.md](spec.md) when 1.4.0 work starts; until then they are outside the requirement gate and do not block 1.3.0.
 
 ## 6.1. Connection test
 

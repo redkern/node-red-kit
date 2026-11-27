@@ -65,7 +65,7 @@ Secrets declared in `init({ secrets })` are read from `REDKERN_<DOMAIN>_<NAME>_T
 
 `k.onStart(async (attempt) => {}, { classify, startAlertMs })` retries transient failures with capped full-jitter backoff. `attempt` provides its number, signal, and `onClose(fn, { force })`. Each failed attempt is cleaned before retry.
 
-`k.onInput(handler, { concurrency, maxQueue, startQueueTimeoutMs, errorOutput, outputCount })` uses a bounded FIFO limiter. Startup deadlines begin when a message arrives. `errorOutput` requires an `outputCount`; failures go to the last output and native `done()` is called without an error. `k.onClose(fn, { force })` adds a LIFO cleanup step under the shared close budget. Active input work drains before resource cleanup under that same deadline.
+`k.onInput(handler, { concurrency, maxQueue, startQueueTimeoutMs, errorOutput, outputCount, onError })` uses a bounded FIFO limiter. Startup deadlines begin when a message arrives. `errorOutput` requires an `outputCount`; failures go to the last output and native `done()` is called without an error. `onError(error, { stage, code })` (since 1.3.0) is called exactly once for every rejected or failed message, with or without `errorOutput`, after the usual routing. `stage` is `config`, `startup`, `startup_queue`, `queue`, `handler`, or `close`; `INPUT_QUEUE_FULL` arrives with stage `queue` (limiter full) or `startup_queue` (startup queue full). A throw or rejection inside `onError` is logged as `INPUT_ON_ERROR_FAILED` and never changes `send`/`done`. `k.onClose(fn, { force })` adds a LIFO cleanup step under the shared close budget. Active input work drains before resource cleanup under that same deadline.
 
 `k.track(promise, { label, key })` consumes rejection and resolves to a boolean. Managed input, startup, track, close, and HTTP operations take a redaction snapshot when they start, so a secret stays masked even if its owner (for example a config node) closes first. Work that settles after its timeout or after close is reported only as `LATE_OPERATION_COMPLETED` or `LATE_OPERATION_FAILED` with an operation ID; the original error or result is never serialized. `classifyError(error)` returns `config`, `auth`, `transient`, or `stop` (AbortError). `backoff(options)` returns `next()`/`reset()`. `sleep(ms, signal)` is abortable. `retry(fn, options)` invokes `fn({ attempt, signal })` and retries only when its explicit `retryOn(error)` predicate allows it. `withTimeout(promise, ms, options)` stops waiting but does not cancel the underlying operation. `createLimiter({ concurrency, maxQueue })` returns `run`, `close`, and `stats`.
 
@@ -113,7 +113,7 @@ When `init` receives `metrics: { contentType, metrics }`, each node holds at mos
 
 `createCoord(handle.client)` from `@redkern/node-red-kit/redis` coordinates pods without a leader: `gcra` and `windowLimit` rate limits, `claim`/`commit`/`release` idempotency, `semaphore` with fencing tokens, `delayedQueue` with visibility timeouts, `tickLock` for one run per scheduled tick, and `casHash`/`readHash` for revisioned state updated together with queue items. Every key must contain one hash tag (`hashTag`), so each call stays in one Redis Cluster slot. Tests use `createFakeCoord({ clock: createVirtualClock(start) })` from `@redkern/node-red-kit/testing`. See spec section 8.1.
 
-Connection test, inspect, and the editor template are planned for 1.3.0 ([draft](docs/spec-1.3.0.md)).
+Connection test, inspect, and the editor template are planned for 1.4.0 ([draft](docs/spec-1.4.0.md)).
 
 ## Redis client factory
 

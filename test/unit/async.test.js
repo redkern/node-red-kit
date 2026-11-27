@@ -379,3 +379,191 @@ test('invalid node configuration and failed startup reject input before executio
   });
   assert.equal((await input(failed.node, {})).code, 'NODE_START_FAILED');
 });
+function recordErrors() {
+  const calls = [];
+  const onError = (error, info) => { calls.push({ error, ...info }); };
+  return { calls, onError };
+}
+
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+
+async function inputQueueOverflowCase(errorOutput) {
+  const { api, node } = makeAsync();
+  const { calls, onError } = recordErrors();
+  let releaseWork;
+  const inputApi = api.onInput(() => new Promise((resolve) => { releaseWork = resolve; }), {
+    concurrency: 1,
+    maxQueue: 0,
+    errorOutput,
+    outputCount: errorOutput ? 2 : undefined,
+    onError
+  });
+  const first = input(node, { payload: 'active' });
+  await tick();
+  let output;
+  const result = await input(node, { payload: 'overflow' }, (value) => { output = value; });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].stage, 'queue');
+  assert.equal(calls[0].code, 'INPUT_QUEUE_FULL');
+  assert.equal(calls[0].error.code, 'INPUT_QUEUE_FULL');
+  if (errorOutput) {
+    assert.equal(result, undefined);
+    assert.equal(output[0], null);
+    assert.equal(output[1].error.code, 'INPUT_QUEUE_FULL');
+    assert.equal(inputApi.stats().errors, 1);
+  } else {
+    assert.equal(result, calls[0].error);
+    assert.equal(output, undefined);
+    assert.equal(inputApi.stats().errors, 0);
+  }
+  releaseWork();
+  assert.equal(await first, undefined);
+  await tick();
+  assert.equal(calls.length, 1);
+}
+
+async function startupQueueOverflowCase(errorOutput) {
+  const lifecycle = { startState: 'starting', startError: undefined, startPromise: new Promise(() => {}), onDrain: () => {} };
+  const { api, node, controller } = makeAsync({ lifecycle });
+  const { calls, onError } = recordErrors();
+  const inputApi = api.onInput(async () => assert.fail('handler must not execute'), {
+    concurrency: 1,
+    maxQueue: 1,
+    startQueueTimeoutMs: 1000,
+    errorOutput,
+    outputCount: errorOutput ? 1 : undefined,
+    onError
+  });
+  const queued = input(node, { payload: 'queued' });
+  let output;
+  const result = await input(node, { payload: 'overflow' }, (value) => { output = value; });
+  assert.deepEqual(calls.map(({ stage, code }) => ({ stage, code })), [{ stage: 'startup_queue', code: 'INPUT_QUEUE_FULL' }]);
+  if (errorOutput) {
+    assert.equal(result, undefined);
+    assert.equal(output[0].error.code, 'INPUT_QUEUE_FULL');
+    assert.equal(inputApi.stats().errors, 1);
+  } else {
+    assert.equal(result, calls[0].error);
+    assert.equal(output, undefined);
+    assert.equal(inputApi.stats().errors, 0);
+  }
+  controller.abort();
+  assert.equal((await queued).code, 'NODE_CLOSING');
+  assert.deepEqual(calls.map(({ stage, code }) => ({ stage, code })), [
+    { stage: 'startup_queue', code: 'INPUT_QUEUE_FULL' },
+    { stage: 'close', code: 'NODE_CLOSING' }
+  ]);
+}
+
+test('KIT-ASYNC-7 onError reports input queue overflow once with errorOutput disabled', () => inputQueueOverflowCase(false));
+test('KIT-ASYNC-7 onError reports input queue overflow once with errorOutput enabled', () => inputQueueOverflowCase(true));
+test('KIT-ASYNC-7 onError reports startup queue overflow once with errorOutput disabled', () => startupQueueOverflowCase(false));
+test('KIT-ASYNC-7 onError reports startup queue overflow once with errorOutput enabled', () => startupQueueOverflowCase(true));
+
+test('KIT-ASYNC-7 onError reports handler failures with the error passed to native done', async () => {
+  const { api, node } = makeAsync();
+  const { calls, onError } = recordErrors();
+  const failures = [Object.assign(new Error('failure'), { code: 'EFAIL' }), 'primitive failure'];
+  api.onInput(async () => { throw failures.shift(); }, { concurrency: 1, onError });
+  const coded = await input(node, {});
+  const primitive = await input(node, {});
+  assert.deepEqual(calls.map(({ stage, code }) => ({ stage, code })), [
+    { stage: 'handler', code: 'EFAIL' },
+    { stage: 'handler', code: 'INPUT_ERROR' }
+  ]);
+  assert.equal(calls[0].error, coded);
+  assert.equal(calls[1].error, primitive);
+  assert.equal(primitive.message, 'primitive failure');
+});
+
+test('KIT-ASYNC-7 onError reports config, startup, and close rejections by stage', async () => {
+  const invalid = makeAsync({ enabled: Object.assign(() => false, { disabledReason: { code: 'PALETTE_CONFIG_INVALID', message: 'bad config' } }) });
+  const invalidErrors = recordErrors();
+  invalid.api.onInput(async () => {}, { concurrency: 1, onError: invalidErrors.onError });
+  await input(invalid.node, {});
+
+  const lifecycle = { startState: 'failed', startError: new Error('start failed'), startPromise: Promise.resolve(), onDrain: () => {} };
+  const failed = makeAsync({ lifecycle });
+  const failedErrors = recordErrors();
+  failed.api.onInput(async () => {}, { concurrency: 1, startQueueTimeoutMs: 1000, onError: failedErrors.onError });
+  await input(failed.node, {});
+
+  const closed = makeAsync();
+  const closedErrors = recordErrors();
+  closed.api.onInput(async () => {}, { concurrency: 1, onError: closedErrors.onError });
+  closed.controller.abort();
+  await input(closed.node, {});
+
+  const summary = (calls) => calls.map(({ stage, code }) => ({ stage, code }));
+  assert.deepEqual(summary(invalidErrors.calls), [{ stage: 'config', code: 'PALETTE_CONFIG_INVALID' }]);
+  assert.deepEqual(summary(failedErrors.calls), [{ stage: 'startup', code: 'NODE_START_FAILED' }]);
+  assert.deepEqual(summary(closedErrors.calls), [{ stage: 'close', code: 'NODE_CLOSING' }]);
+});
+
+test('KIT-ASYNC-7 onError is not called for successful input or a disabled palette', async () => {
+  const { api, node } = makeAsync();
+  const { calls, onError } = recordErrors();
+  api.onInput(async () => {}, { concurrency: 1, onError });
+  assert.equal(await input(node, {}), undefined);
+  const disabled = makeAsync({ enabled: Object.assign(() => false, { disabledReason: null }) });
+  disabled.api.onInput(async () => {}, { concurrency: 1, onError });
+  assert.equal(await input(disabled.node, {}), undefined);
+  assert.equal(calls.length, 0);
+});
+
+async function callbackFailureCase(errorOutput) {
+  const callbacks = [
+    () => { throw new Error('sync detail'); },
+    () => Promise.reject(new Error('async detail')),
+    () => 1
+  ];
+  for (const onError of callbacks) {
+    const { api, node, logs } = makeAsync();
+    api.onInput(async () => { throw Object.assign(new Error('failure'), { code: 'EFAIL' }); }, {
+      concurrency: 1,
+      errorOutput,
+      outputCount: errorOutput ? 1 : undefined,
+      onError
+    });
+    let output;
+    const result = await input(node, {}, (value) => { output = value; });
+    await tick();
+    if (errorOutput) {
+      assert.equal(result, undefined);
+      assert.equal(output[0].error.code, 'EFAIL');
+    } else {
+      assert.equal(result.code, 'EFAIL');
+      assert.equal(output, undefined);
+    }
+    const warned = logs.filter(([level, , options]) => level === 'warn' && options?.key === 'INPUT_ON_ERROR_FAILED');
+    assert.equal(warned.length, onError === callbacks[2] ? 0 : 1);
+    assert.equal(/sync detail|async detail/.test(JSON.stringify(warned)), false);
+  }
+}
+
+test('KIT-ASYNC-7 onError failures do not change completion with errorOutput disabled', () => callbackFailureCase(false));
+test('KIT-ASYNC-7 onError failures do not change completion with errorOutput enabled', () => callbackFailureCase(true));
+
+test('KIT-ASYNC-7 onError is called once when errorOutput send or native done throws', async () => {
+  const sendFailure = makeAsync();
+  const sendErrors = recordErrors();
+  sendFailure.api.onInput(async () => { throw new Error('handler failure'); }, {
+    concurrency: 1, errorOutput: true, outputCount: 1, onError: sendErrors.onError
+  });
+  const result = new Promise((resolve) => sendFailure.node.emit('input', {}, () => { throw new Error('send failure'); }, resolve));
+  assert.equal((await result).message, 'send failure');
+  assert.deepEqual(sendErrors.calls.map(({ stage, error }) => ({ stage, message: error.message })), [{ stage: 'handler', message: 'handler failure' }]);
+
+  const doneFailure = makeAsync();
+  const doneErrors = recordErrors();
+  doneFailure.api.onInput(async () => { throw new Error('handler failure'); }, { concurrency: 1, onError: doneErrors.onError });
+  doneFailure.node.emit('input', {}, () => {}, () => { throw new Error('done failed'); });
+  await tick();
+  await tick();
+  assert.deepEqual(doneErrors.calls.map(({ stage }) => stage), ['handler']);
+});
+
+test('KIT-ASYNC-7 onInput rejects a non-function onError', () => {
+  const { api } = makeAsync();
+  assert.throws(() => api.onInput(async () => {}, { concurrency: 1, onError: 'metrics' }), { name: 'TypeError', message: 'onError must be a function' });
+});

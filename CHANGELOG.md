@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0 - 2026-11-27
+
+Adds the `onInput` `onError` callback. No breaking changes to 1.2.0 APIs.
+
+- Limiter: share one abort listener per queued signal and use a FIFO Set for constant-time removal. Large queues no longer register thousands of listeners on the same signal; cancellation and close still reject queued work without interrupting active tasks.
+- KIT-ASYNC-7: `k.onInput` accepts `onError(error, { stage, code })`, called exactly once per rejected or failed message regardless of `errorOutput`. Stages: `config`, `startup`, `startup_queue`, `queue`, `handler`, `close`. Palettes can count `INPUT_QUEUE_FULL` rejections directly instead of deriving them from `stats().errors`. Callback errors are caught and logged as `INPUT_ON_ERROR_FAILED`; errorOutput routing and native `done(err)` are unchanged.
+- `onInput` options are now typed (`InputOptions`, `InputErrorStage`) in the published declarations.
+- `createLimiter` (and so `onInput`): the queue is a Set and queued tasks share one abort listener per signal, so enqueue, dequeue, and abort no longer scan the whole queue. FIFO order and results are unchanged.
+- Connection test, inspect, and the editor template move to the 1.4.0 draft in `docs/spec-1.4.0.md`.
+
 ## 1.2.0 - 2026-11-23
 
 Adds the circuit breaker and Redis coordination primitives for multi-pod palettes. No breaking changes to 1.1.0 APIs.

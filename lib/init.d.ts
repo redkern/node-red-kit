@@ -63,7 +63,7 @@ export function init(RED: any, options: any): {
             label?: string;
             key?: string;
         }) => Promise<boolean>;
-        onInput: (handler: any, options: any) => {
+        onInput: (handler: import("./async.js").InputHandler, options: import("./async.js").InputOptions) => {
             close: () => void;
             stats: () => {
                 starting: number;

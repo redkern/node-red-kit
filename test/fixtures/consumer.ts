@@ -11,6 +11,18 @@ const clock = testing.createVirtualClock(0);
 const coord = testing.createFakeCoord({ clock });
 const real: typeof coord.gcra = redis.createCoord({} as never).gcra;
 
+function registerInput(node: object): void {
+  const k = kit.init({} as never, { domain: 'redis' }).bind(node);
+  k.onInput(async () => {}, {
+    concurrency: 1,
+    onError(error, { stage, code }) {
+      const rejected: boolean = code === 'INPUT_QUEUE_FULL' && (stage === 'queue' || stage === 'startup_queue');
+      void error.message;
+      void rejected;
+    }
+  });
+}
+
 async function use(): Promise<number> {
   const permit = await breaker.acquire();
   const limit = await coord.gcra('k:{t}', { rate: 1, periodMs: 1000 });
@@ -24,3 +36,4 @@ void tag;
 void enabled;
 void real;
 void use;
+void registerInput;
