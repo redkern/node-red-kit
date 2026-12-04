@@ -6,7 +6,7 @@ const { spawn } = require('node:child_process');
 const net = require('node:net');
 const { once } = require('node:events');
 const Redis = require('ioredis');
-const { createRedisClient, createCoord, createRedisBreakerStore } = require('../../redis');
+const { createRedisClient, createCoord, createRedisBreakerStore, queueScriptLibrary } = require('../../redis');
 const { createBreaker } = require('../..');
 const { coordContract } = require('../contract/coord-contract.js');
 
@@ -98,6 +98,29 @@ test('KIT-CRD-5 redis semaphore bounds holders, keeps fences, and expires leases
 test('KIT-CRD-6 redis delayed queue schedules, claims, acks, nacks and expires visibility', () => contract['KIT-CRD-6 delayed queue schedules, claims, acks, nacks and expires visibility']());
 test('KIT-CRD-6 redis cancelByTag works in batches', () => contract['KIT-CRD-6 cancelByTag works in batches']());
 test('KIT-CRD-6 redis claim orders equal due times by id and honours the batch size', () => contract['KIT-CRD-6 claim orders equal due times by id and honours the batch size']());
+test('composable queue scripts interoperate with the public delayed queue', async () => {
+  const key = `redkern-it:queue-script:{${process.pid}}`;
+  const client = handle.client;
+  client.defineCommand('testQueueScriptPut', { numberOfKeys: 1, lua: `${queueScriptLibrary}
+if not q_valid_types(KEYS[1]) then return redis.error_reply('WRONG_QUEUE_TYPE') end
+return q_put_untagged(KEYS[1], ARGV[1], ARGV[2], tonumber(ARGV[3]), tonumber(ARGV[4])) and 1 or 0
+` });
+  client.defineCommand('testQueueScriptInspectRemove', { numberOfKeys: 1, lua: `${queueScriptLibrary}
+local item = q_claimed(KEYS[1], ARGV[1], ARGV[2])
+if not item then return {} end
+q_remove(KEYS[1], ARGV[1])
+return {item.data, item.attempts}
+` });
+  const queue = createCoord(client).delayedQueue(key, { visibilityMs: 1000 });
+  const now = Date.now() - 10;
+  assert.equal(await client.testQueueScriptPut(key, 'a', 'payload', now, 2), 1);
+  assert.equal(await client.testQueueScriptPut(key, 'a', 'other', now, 0), 0);
+  const item = (await queue.claim(1))[0];
+  assert.equal(item.attempts, 3);
+  assert.deepEqual(await client.testQueueScriptInspectRemove(key, item.id, 'stale'), []);
+  assert.deepEqual(await client.testQueueScriptInspectRemove(key, item.id, item.token), ['payload', 3]);
+  assert.deepEqual(await queue.stats(), { scheduled: 0, ready: 0, processing: 0 });
+});
 test('KIT-CRD-7 redis tickLock admits one caller per scheduled tick', () => contract['KIT-CRD-7 tickLock admits one caller per scheduled tick']());
 test('KIT-CRD-8 redis casHash applies hash and queue changes only on the expected revision', () => contract['KIT-CRD-8 casHash applies hash and queue changes only on the expected revision']());
 

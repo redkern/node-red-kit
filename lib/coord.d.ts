@@ -147,3 +147,6 @@ export function createCoord(client: any): Readonly<{
         rev: number;
     }>;
 }>;
+/** @type {string} */
+declare const QUEUE_LIB: string;
+export { QUEUE_LIB as queueScriptLibrary };

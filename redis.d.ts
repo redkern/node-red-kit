@@ -39,4 +39,5 @@ export function defineScripts(client: any, scripts: any): void;
 export function hashTag(base: any, tag: any): string;
 import { createRedisBreakerStore } from "./lib/breaker-redis.js";
 import { createCoord } from "./lib/coord.js";
-export { createRedisBreakerStore, createCoord };
+import { queueScriptLibrary } from "./lib/coord.js";
+export { createRedisBreakerStore, createCoord, queueScriptLibrary };

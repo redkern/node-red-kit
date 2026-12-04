@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0
+
+- Expose composable delayed-queue Lua operations for atomic application-specific guards.
+
 ## 1.4.0 - 2026-11-28
 
 - Bound nodes expose `k.trace.extract` and `k.trace.inject` for message-scoped W3C traceparent version 00 propagation.

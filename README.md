@@ -122,11 +122,13 @@ When `init` receives `metrics: { contentType, metrics }`, each node holds at mos
 
 `createCoord(handle.client)` from `@redkern/node-red-kit/redis` coordinates pods without a leader: `gcra` and `windowLimit` rate limits, `claim`/`commit`/`release` idempotency, `semaphore` with fencing tokens, `delayedQueue` with visibility timeouts, `tickLock` for one run per scheduled tick, and `casHash`/`readHash` for revisioned state updated together with queue items. Every key must contain one hash tag (`hashTag`), so each call stays in one Redis Cluster slot. Tests use `createFakeCoord({ clock: createVirtualClock(start) })` from `@redkern/node-red-kit/testing`. See spec section 8.1.
 
+For atomic application-specific preconditions, `queueScriptLibrary` from `@redkern/node-red-kit/redis` is a Lua source string to prepend to a script passed to `defineScripts`. Its supported functions operate on the same queue as `delayedQueue`: `q_valid_types(base)`, `q_exists(base, id)`, `q_put_untagged(base, id, data, dueAtMs, attempts)`, `q_claim(base, count, visibilityMs, nowMs)`, `q_claimed(base, id, token)`, `q_remove(base, id)`, and `q_clear_untagged(base)`. `q_put_untagged` returns false when the id exists; `q_claimed` returns nil for a stale token or `{data, attempts, untagged}`; `q_claim` returns the same rows as the Redis queue claim; `q_remove` returns 0 or 1. `q_clear_untagged` is only for queues containing no tagged items and preserves the token sequence. Callers must validate arguments and key types before mutations and use Redis server time; all keys accessed by a script must be in the same Cluster slot. Lua errors do not roll back earlier writes. The queue's Redis key layout and metadata are not part of this contract.
+
 Connection test, inspect, and the editor template are planned for 1.4.0 ([draft](docs/spec-1.4.0.md)).
 
 ## Redis client factory
 
-The `@redkern/node-red-kit/redis` subpath exports `createRedisClient`, `classifyRedisError`, `defineScripts`, `hashTag`, `createRedisBreakerStore`, and `createCoord`. The palette passes its ioredis constructor; the kit does not install or import ioredis. The factory returns a lazy handle with `client`, `connect()`, `close()`, and synchronous `force()`. Role options disable offline command buffering and hidden command replay. Standalone and TLS Redis Cluster with failover and fault injection are integration-tested.
+The `@redkern/node-red-kit/redis` subpath exports `createRedisClient`, `classifyRedisError`, `defineScripts`, `hashTag`, `createRedisBreakerStore`, `createCoord`, and `queueScriptLibrary`. The palette passes its ioredis constructor; the kit does not install or import ioredis. The factory returns a lazy handle with `client`, `connect()`, `close()`, and synchronous `force()`. Role options disable offline command buffering and hidden command replay. Standalone and TLS Redis Cluster with failover and fault injection are integration-tested.
 
 ## Node-RED conventions
 
