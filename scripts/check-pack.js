@@ -36,7 +36,7 @@ for (const file of packed.files) {
   const name = file.path;
   const allowed = allowedFiles.has(name) || /^lib\/[a-z0-9-]+\.(?:js|d\.ts)$/.test(name);
   if (!allowed) unexpected.push(name);
-  if (/(?:^|\s)\d+\.(?:js|ts|md)$/.test(name) || / 2\./.test(name)) fail(`duplicate/renamed file detected: ${name}`);
+  if (/(?:^|\s)\d+\.(?:js|ts|md)$/.test(name) || / 2\.[^/]+$/.test(name) || / 3\.[^/]+$/.test(name)) fail(`duplicate/renamed file detected: ${name}`);
 }
 if (unexpected.length) fail(`unexpected tarball files: ${unexpected.join(', ')}`);
 

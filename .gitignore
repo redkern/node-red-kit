@@ -3,3 +3,5 @@ coverage/
 .types/
 *.tgz
 .DS_Store
+* 2.*
+* 3.*
