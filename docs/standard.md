@@ -15,6 +15,7 @@ Each redkern package has its own repository under the `redkern` GitHub organizat
 | splitter | `@redkern/node-red-flow-splitter` | FS | - |
 | snowflake | `@redkern/node-red-snowflake` | SNF | 9553 |
 | scheduler | `@redkern/node-red-scheduler` | SCH | 9554 |
+| atlas | `@redkern/node-red-flow-atlas` | ATL | - |
 | (kit) | `@redkern/node-red-kit` | KIT | - |
 
 New domains and requirement prefixes are added by pull request. Internal ports may be overridden with `REDKERN_<DOMAIN>_INTERNAL_PORT`.
