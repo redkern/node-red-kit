@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.1 - 2026-12-08
+
+- Admin route handlers receive the authenticated server `request.user` in the normalized request.
+- No client body fields or untrusted identity fields are added to the normalized route request.
+
 ## 1.5.0
 
 - Expose composable delayed-queue Lua operations for atomic application-specific guards.

@@ -170,6 +170,27 @@ test('DELETE without a body needs no JSON header while DELETE with body does', a
   assert.equal(rejected.statusCode, 415);
 });
 
+test('admin handler receives server user but not a user supplied by the body', async () => {
+  const mock = makeRED();
+  let observed;
+  const route = routeFor(mock.value, 'POST', '/identity', async (request, response) => {
+    observed = request.user;
+    response.json({ username: request.user.username });
+  });
+  route.registry.add('active', {});
+  const response = makeResponse();
+  await invoke(route.registered.handler, {
+    method: 'POST',
+    path: '/redkern/redis/identity',
+    query: {},
+    headers: { 'content-type': 'application/json' },
+    body: { username: 'forged', user: { username: 'forged' } },
+    user: { username: 'alice', displayName: 'Alice' }
+  }, response);
+  assert.equal(observed.username, 'alice');
+  assert.deepEqual(response.body, { username: 'alice' });
+});
+
 test('admin JSON media type accepts UTF-8 and rejects malformed charset parameters', async () => {
   const acceptedTypes = ['application/json', 'application/json; charset="UTF-8"'];
   for (const contentType of acceptedTypes) {
