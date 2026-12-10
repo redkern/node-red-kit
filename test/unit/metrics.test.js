@@ -78,6 +78,64 @@ test('metrics registration delegates exposition without aggregating scrapes', ()
   assert.throws(() => source.acquire(null), /owner id is required/);
 });
 
+test('failed metrics registration rolls back the listener and source lease', () => {
+  const RED = mockRED();
+  const events = [];
+  RED.events.on('redkern:metrics:register', (entry) => events.push(['register', entry.sourceId]));
+  RED.events.on('redkern:metrics:unregister', (entry) => events.push(['unregister', entry.sourceId]));
+  RED.events.on('redkern:metrics:register', () => { throw new Error('registration listener failed'); });
+  const source = createMetricsSource(RED, {
+    domain: 'prom',
+    contentType: 'text/plain; version=0.0.4',
+    metrics: async () => 'up 1\n'
+  });
+
+  assert.throws(() => source.acquire('plugin:broken'), /registration listener failed/);
+  assert.equal(source.size, 0);
+  assert.equal(RED.events.listenerCount('redkern:metrics:discover'), 0);
+  assert.deepEqual(events.map(([action]) => action), ['register', 'unregister']);
+});
+
+test('metrics registration rollback reports cleanup errors without keeping its listener', () => {
+  const RED = mockRED();
+  RED.events.on('redkern:metrics:register', () => { throw new Error('registration listener failed'); });
+  RED.events.on('redkern:metrics:unregister', () => { throw new Error('unregister listener failed'); });
+  const source = createMetricsSource(RED, {
+    domain: 'prom',
+    contentType: 'text/plain; version=0.0.4',
+    metrics: async () => 'up 1\n'
+  });
+
+  assert.throws(() => source.acquire('plugin:broken'), {
+    name: 'AggregateError',
+    message: 'metrics registration and cleanup failed'
+  });
+  assert.equal(source.size, 0);
+  assert.equal(RED.events.listenerCount('redkern:metrics:discover'), 0);
+});
+
+test('metrics registration rollback continues when listener removal reports an error', () => {
+  const RED = mockRED();
+  RED.events.on('redkern:metrics:register', () => { throw new Error('registration listener failed'); });
+  const removeListener = RED.events.removeListener.bind(RED.events);
+  RED.events.removeListener = (...args) => {
+    removeListener(...args);
+    throw new Error('listener removal reported an error');
+  };
+  const source = createMetricsSource(RED, {
+    domain: 'prom',
+    contentType: 'text/plain; version=0.0.4',
+    metrics: async () => 'up 1\n'
+  });
+
+  assert.throws(() => source.acquire('plugin:broken'), {
+    name: 'AggregateError',
+    message: 'metrics registration and cleanup failed'
+  });
+  assert.equal(source.size, 0);
+  assert.equal(RED.events.listenerCount('redkern:metrics:discover'), 0);
+});
+
 test('node metrics lease is optional and released automatically on close', async () => {
   const RED = mockRED();
   const rk = kit.init(RED, {

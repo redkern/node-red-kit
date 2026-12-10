@@ -70,6 +70,12 @@ test('internal server requires explicit route auth and rejects unsafe route layo
   assert.throws(() => makeServer(port, [{ method: 'GET', path: '/metrics', auth: { token: 'missing' }, handler() {} }]), /declared token/);
   assert.throws(() => makeServer(port, [{ method: 'GET', path: '/:id', auth: 'local', handler() {} }]), /static absolute suffix/);
   assert.throws(() => makeServer(port, [{ method: 'TRACE', path: '/health', auth: 'local', handler() {} }]), /unsupported/);
+  assert.throws(() => makeServer(port, [{ method: 'GET', path: '/metrics', rootAlias: true, auth: { token: 'metrics' }, handler() {} }], { metrics: TOKEN }), /rootAlias requires local auth/);
+  assert.throws(() => makeServer(port, [{ method: 'GET', path: '/metrics', rootAlias: 'true', auth: 'local', handler() {} }]), /rootAlias must be a boolean/);
+  assert.throws(() => makeServer(port, [
+    { method: 'GET', path: '/metrics', auth: 'local', handler() {} },
+    { method: 'GET', path: '/redkern/redis/metrics', rootAlias: true, auth: 'local', handler() {} }
+  ]), /duplicate internal route/);
 });
 
 test('KIT-HTTP-6 local listener enforces exact peer address independently of forwarded headers', async () => {
@@ -88,15 +94,15 @@ test('KIT-HTTP-6 local listener enforces exact peer address independently of for
     return instance;
   };
   const routes = [
-    { method: 'POST', path: '/prestop', auth: 'local', handler: async (_request, response) => response.json({ drained: true }) }
+    { method: 'POST', path: '/prestop', rootAlias: true, auth: 'local', handler: async (_request, response) => response.json({ drained: true }) }
   ];
   const server = makeServer(9558, routes);
   assert.equal(server.host, '127.0.0.1');
   http.createServer = (_options, handler) => { dispatch = handler; return instance; };
 
-  function makeRequest(remoteAddress) {
+  function makeRequest(remoteAddress, path) {
     const request = new EventEmitter();
-    request.url = '/redkern/redis/prestop';
+    request.url = path;
     request.method = 'POST';
     request.headers = { 'content-type': 'application/json', 'content-length': '2', 'x-forwarded-for': '127.0.0.1' };
     request.socket = { remoteAddress };
@@ -117,17 +123,19 @@ test('KIT-HTTP-6 local listener enforces exact peer address independently of for
   let lease;
   try {
     lease = await acquire(server, 'local-route-owner');
-    for (const address of ['192.0.2.10', '127.0.0.6']) {
-      const remote = makeResponse();
-      await dispatch(makeRequest(address), remote);
-      assert.equal(remote.statusCode, 401);
-      assert.deepEqual(JSON.parse(remote.body), { error: 'Unauthorized', code: 'UNAUTHORIZED' });
-    }
+    for (const path of ['/redkern/redis/prestop', '/prestop']) {
+      for (const address of ['192.0.2.10', '127.0.0.6']) {
+        const remote = makeResponse();
+        await dispatch(makeRequest(address, path), remote);
+        assert.equal(remote.statusCode, 401);
+        assert.deepEqual(JSON.parse(remote.body), { error: 'Unauthorized', code: 'UNAUTHORIZED' });
+      }
 
-    const local = makeResponse();
-    await dispatch(makeRequest('127.0.0.1'), local);
-    assert.equal(local.statusCode, 200);
-    assert.deepEqual(JSON.parse(local.body), { drained: true });
+      const local = makeResponse();
+      await dispatch(makeRequest('127.0.0.1', path), local);
+      assert.equal(local.statusCode, 200);
+      assert.deepEqual(JSON.parse(local.body), { drained: true });
+    }
   } finally {
     http.createServer = originalCreateServer;
     if (lease) await lease.release();
@@ -155,6 +163,26 @@ test('local listener binds loopback and serves exact routes', async () => {
   assert.equal(missing.status, 404);
   await lease.release();
   assert.equal(server.size(), 0);
+});
+
+test('local root alias and namespaced route share the same listener and handler', async () => {
+  const port = await freePort();
+  const server = makeServer(port, [{
+    method: 'GET', path: '/metrics', rootAlias: true, auth: 'local',
+    handler: async (_req, res) => res.text('up 1\n')
+  }]);
+  const lease = await acquire(server);
+  try {
+    assert.equal(server.host, '127.0.0.1');
+    for (const path of ['/metrics', '/redkern/redis/metrics']) {
+      const response = await fetch(`http://127.0.0.1:${port}${path}`);
+      assert.equal(response.status, 200);
+      assert.equal(await response.text(), 'up 1\n');
+    }
+    assert.equal((await fetch(`http://127.0.0.1:${port}/metrics/extra`)).status, 404);
+  } finally {
+    await lease.release();
+  }
 });
 
 test('bind overlays internal listener errors and restores palette status after recovery', async () => {

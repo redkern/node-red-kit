@@ -25,6 +25,10 @@ export type InputOptions = {
      * Called once per rejected or failed message, independent of errorOutput.
      */
     onError?: InputErrorCallback;
+    /**
+     * Code reported when an input or startup queue is full.
+     */
+    queueFullCode?: string;
 };
 /**
  * Where an input message was rejected.
@@ -48,6 +52,7 @@ export type InputOptions = {
  * @property {boolean} [errorOutput]
  * @property {number} [outputCount]
  * @property {InputErrorCallback} [onError] Called once per rejected or failed message, independent of errorOutput.
+ * @property {string} [queueFullCode] Code reported when an input or startup queue is full.
  */
 export function createAsync({ node, signal, log, status, enabled, lifecycle, isClosing, configIssues, sanitizeError, snapshot, errorStatus }: {
     node: any;

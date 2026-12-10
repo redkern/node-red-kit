@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.0 - 2026-12-10
+
+- Roll back metrics source ownership and discovery listeners when registration fails.
+- Allow an explicit queue-full error code and a local-only root alias for internal routes.
+
 ## 1.6.0 - 2026-12-10
 
 - Allow plugins to acquire and explicitly release a configured metrics source.

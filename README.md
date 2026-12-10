@@ -2,7 +2,7 @@
 
 Shared runtime library for redkern Node-RED palettes. It registers no node types, editor resources, or runtime plugins by itself and has no runtime dependencies.
 
-> **Status:** Stable release, version `1.6.0`. Implemented: init/bind/plugin, naming, config, secrets, auth, admin/internal HTTP, metrics source lifecycle, Redis client factory, resilience, async, logging, and lifecycle.
+> **Status:** Stable release, version `1.7.0`. Implemented: init/bind/plugin, naming, config, secrets, auth, admin/internal HTTP, metrics source lifecycle, Redis client factory, resilience, async, logging, and lifecycle.
 
 ## Requirements
 
@@ -67,6 +67,8 @@ Secrets declared in `init({ secrets })` are read from `REDKERN_<DOMAIN>_<NAME>_T
 
 `k.onInput(handler, { concurrency, maxQueue, startQueueTimeoutMs, errorOutput, outputCount, onError })` uses a bounded FIFO limiter. Startup deadlines begin when a message arrives. `errorOutput` requires an `outputCount`; failures go to the last output and native `done()` is called without an error. `onError(error, { stage, code })` (since 1.3.0) is called exactly once for every rejected or failed message, with or without `errorOutput`, after the usual routing. `stage` is `config`, `startup`, `startup_queue`, `queue`, `handler`, or `close`; `INPUT_QUEUE_FULL` arrives with stage `queue` (limiter full) or `startup_queue` (startup queue full). A throw or rejection inside `onError` is logged as `INPUT_ON_ERROR_FAILED` and never changes `send`/`done`. `k.onClose(fn, { force })` adds a LIFO cleanup step under the shared close budget. Active input work drains before resource cleanup under that same deadline.
 
+Since 1.7.0, `queueFullCode` optionally replaces `INPUT_QUEUE_FULL` for both queue-full stages in native completion, error output and `onError`. It must be an uppercase ASCII code of at most 64 characters. Other errors are unchanged.
+
 `k.track(promise, { label, key })` consumes rejection and resolves to a boolean. Managed input, startup, track, close, and HTTP operations take a redaction snapshot when they start, so a secret stays masked even if its owner (for example a config node) closes first. Work that settles after its timeout or after close is reported only as `LATE_OPERATION_COMPLETED` or `LATE_OPERATION_FAILED` with an operation ID; the original error or result is never serialized. `classifyError(error)` returns `config`, `auth`, `transient`, or `stop` (AbortError). `backoff(options)` returns `next()`/`reset()`. `sleep(ms, signal)` is abortable. `retry(fn, options)` invokes `fn({ attempt, signal })` and retries only when its explicit `retryOn(error)` predicate allows it. `withTimeout(promise, ms, options)` stops waiting but does not cancel the underlying operation. `createLimiter({ concurrency, maxQueue })` returns `run`, `close`, and `stats`.
 
 ## Trace propagation
@@ -83,6 +85,8 @@ it does not create IDs or spans and does not handle `tracestate` or baggage.
 `secureCompare(expected, supplied)` uses fresh-key HMAC digests and `timingSafeEqual`. `extractToken(req)` accepts an unambiguous Bearer or `x-api-key` header; query tokens are rejected. `requireSecret(k, value, label)` validates a required node secret. `PublicError(status, message, { code })` represents a public 4xx response.
 
 `rk.createRouteRegistry({ method, path, permission, handler })` registers on `RED.httpAdmin` through `RED.auth.needsPermission`. Without `adminAuth` the route answers 503 `ADMIN_AUTH_REQUIRED` and the context logs one warning; with `httpAdminRoot: false` nothing is registered, no alternative listener is created, and the reason is logged once. A route may set its own `handlerTimeoutMs`. Paths are static suffixes under `rk.names.routeBase`; write methods require `application/json` with optional UTF-8 charset. The handler receives a normalized request, response facade, and active-entry snapshot. `init({ internalServer })` creates a lazy listener with exact local/token auth and per-node acquire/release leases. One listener is either loopback-only (all routes `auth: 'local'`, bound to 127.0.0.1) or token-only (bound to 0.0.0.0); mixing is rejected at init, so a drain route on an exposed metrics listener needs its own token. An acquire that arrives while the last lease is closing the listener waits for that close and then opens a new listener. Cluster retry, mesh/preStop evidence, and fault-injection acceptance remain release work.
+
+Since 1.7.0, a local-only internal route can set `rootAlias: true` to serve its static path both at the root and under the existing domain prefix. The same listener, peer check and lifecycle apply to both paths; token routes cannot use this option.
 
 ```js
 module.exports = function (RED) {

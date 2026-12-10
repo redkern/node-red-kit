@@ -387,7 +387,7 @@ function recordErrors() {
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
-async function inputQueueOverflowCase(errorOutput) {
+async function inputQueueOverflowCase(errorOutput, queueFullCode = 'INPUT_QUEUE_FULL') {
   const { api, node } = makeAsync();
   const { calls, onError } = recordErrors();
   let releaseWork;
@@ -396,7 +396,8 @@ async function inputQueueOverflowCase(errorOutput) {
     maxQueue: 0,
     errorOutput,
     outputCount: errorOutput ? 2 : undefined,
-    onError
+    onError,
+    queueFullCode
   });
   const first = input(node, { payload: 'active' });
   await tick();
@@ -404,12 +405,12 @@ async function inputQueueOverflowCase(errorOutput) {
   const result = await input(node, { payload: 'overflow' }, (value) => { output = value; });
   assert.equal(calls.length, 1);
   assert.equal(calls[0].stage, 'queue');
-  assert.equal(calls[0].code, 'INPUT_QUEUE_FULL');
-  assert.equal(calls[0].error.code, 'INPUT_QUEUE_FULL');
+  assert.equal(calls[0].code, queueFullCode);
+  assert.equal(calls[0].error.code, queueFullCode);
   if (errorOutput) {
     assert.equal(result, undefined);
     assert.equal(output[0], null);
-    assert.equal(output[1].error.code, 'INPUT_QUEUE_FULL');
+    assert.equal(output[1].error.code, queueFullCode);
     assert.equal(inputApi.stats().errors, 1);
   } else {
     assert.equal(result, calls[0].error);
@@ -422,7 +423,7 @@ async function inputQueueOverflowCase(errorOutput) {
   assert.equal(calls.length, 1);
 }
 
-async function startupQueueOverflowCase(errorOutput) {
+async function startupQueueOverflowCase(errorOutput, queueFullCode = 'INPUT_QUEUE_FULL') {
   const lifecycle = { startState: 'starting', startError: undefined, startPromise: new Promise(() => {}), onDrain: () => {} };
   const { api, node, controller } = makeAsync({ lifecycle });
   const { calls, onError } = recordErrors();
@@ -432,15 +433,16 @@ async function startupQueueOverflowCase(errorOutput) {
     startQueueTimeoutMs: 1000,
     errorOutput,
     outputCount: errorOutput ? 1 : undefined,
-    onError
+    onError,
+    queueFullCode
   });
   const queued = input(node, { payload: 'queued' });
   let output;
   const result = await input(node, { payload: 'overflow' }, (value) => { output = value; });
-  assert.deepEqual(calls.map(({ stage, code }) => ({ stage, code })), [{ stage: 'startup_queue', code: 'INPUT_QUEUE_FULL' }]);
+  assert.deepEqual(calls.map(({ stage, code }) => ({ stage, code })), [{ stage: 'startup_queue', code: queueFullCode }]);
   if (errorOutput) {
     assert.equal(result, undefined);
-    assert.equal(output[0].error.code, 'INPUT_QUEUE_FULL');
+    assert.equal(output[0].error.code, queueFullCode);
     assert.equal(inputApi.stats().errors, 1);
   } else {
     assert.equal(result, calls[0].error);
@@ -450,7 +452,7 @@ async function startupQueueOverflowCase(errorOutput) {
   controller.abort();
   assert.equal((await queued).code, 'NODE_CLOSING');
   assert.deepEqual(calls.map(({ stage, code }) => ({ stage, code })), [
-    { stage: 'startup_queue', code: 'INPUT_QUEUE_FULL' },
+    { stage: 'startup_queue', code: queueFullCode },
     { stage: 'close', code: 'NODE_CLOSING' }
   ]);
 }
@@ -459,6 +461,23 @@ test('KIT-ASYNC-7 onError reports input queue overflow once with errorOutput dis
 test('KIT-ASYNC-7 onError reports input queue overflow once with errorOutput enabled', () => inputQueueOverflowCase(true));
 test('KIT-ASYNC-7 onError reports startup queue overflow once with errorOutput disabled', () => startupQueueOverflowCase(false));
 test('KIT-ASYNC-7 onError reports startup queue overflow once with errorOutput enabled', () => startupQueueOverflowCase(true));
+test('custom queue-full code reaches native completion and error output for both queue stages', async () => {
+  for (const errorOutput of [false, true]) {
+    await inputQueueOverflowCase(errorOutput, 'DCL_BUSY');
+    await startupQueueOverflowCase(errorOutput, 'DCL_BUSY');
+  }
+});
+
+test('custom queue-full code rejects invalid values without changing other errors', async () => {
+  for (const queueFullCode of ['', 'bad-code', 'a', 'A'.repeat(65), 42]) {
+    assert.throws(() => makeAsync().api.onInput(async () => {}, { concurrency: 1, queueFullCode }), /queueFullCode/);
+  }
+  const { api, node } = makeAsync();
+  api.onInput(async () => { throw Object.assign(new Error('failed'), { code: 'OTHER' }); }, {
+    concurrency: 1, queueFullCode: 'DCL_BUSY'
+  });
+  assert.equal((await input(node, {})).code, 'OTHER');
+});
 
 test('KIT-ASYNC-7 onError reports handler failures with the error passed to native done', async () => {
   const { api, node } = makeAsync();
