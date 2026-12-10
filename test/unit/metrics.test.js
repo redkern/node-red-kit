@@ -96,6 +96,40 @@ test('node metrics lease is optional and released automatically on close', async
   assert.equal(noMetrics.metrics, undefined);
 });
 
+test('plugin metrics lease shares the source and is explicitly released and reacquired', async () => {
+  const RED = mockRED();
+  const events = [];
+  RED.events.on('redkern:metrics:register', (entry) => events.push(['register', entry.sourceId]));
+  RED.events.on('redkern:metrics:unregister', (entry) => events.push(['unregister', entry.sourceId]));
+  const rk = kit.init(RED, {
+    domain: 'prom',
+    metrics: { contentType: 'text/plain; version=0.0.4', metrics: async () => 'up 1\n' }
+  });
+  const node = mockNode('metric-node');
+  const nodeLease = rk.bind(node).metrics.acquire();
+  const plugin = rk.plugin({ id: 'cluster-debug' });
+  const release = plugin.metrics.acquire();
+  assert.throws(() => plugin.metrics.acquire(), /already acquired/);
+  assert.deepEqual(events.map(([action]) => action), ['register']);
+  nodeLease();
+  assert.equal(RED.events.listenerCount('redkern:metrics:discover'), 1);
+  RED.events.emit('redkern:metrics:discover', { version: 1 });
+  assert.deepEqual(events.map(([action]) => action), ['register', 'register']);
+  const secondPlugin = rk.plugin({ id: 'cluster-debug' });
+  const secondRelease = secondPlugin.metrics.acquire();
+  release();
+  release();
+  assert.equal(RED.events.listenerCount('redkern:metrics:discover'), 1);
+  secondRelease();
+  assert.deepEqual(events.map(([action]) => action), ['register', 'register', 'unregister']);
+  const releaseAgain = plugin.metrics.acquire();
+  assert.deepEqual(events.map(([action]) => action), ['register', 'register', 'unregister', 'register']);
+  releaseAgain();
+  assert.equal(RED.events.listenerCount('redkern:metrics:discover'), 0);
+  await new Promise((resolve) => node.emit('close', false, resolve));
+  assert.equal(kit.init(RED, { domain: 'redis' }).plugin({ id: 'plugin' }).metrics, undefined);
+});
+
 test('disabled palette cannot acquire or register a metrics source', () => {
   const RED = mockRED();
   const events = [];
@@ -110,6 +144,7 @@ test('disabled palette cannot acquire or register a metrics source', () => {
     const node = mockNode('disabled-metrics');
     const context = rk.bind(node);
     assert.throws(() => context.metrics.acquire(), /disabled/);
+    assert.throws(() => rk.plugin({ id: 'disabled-plugin' }).metrics.acquire(), /disabled/);
     assert.deepEqual(events, []);
   } finally {
     if (previous === undefined) delete process.env.REDKERN_PROM_ENABLED;

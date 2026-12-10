@@ -6,6 +6,14 @@ const names = kit.names('redis');
 const result = kit.parseConfig({ port: '9551' }, { port: { type: 'int' } });
 const tag: string = redis.hashTag('stream', 'group');
 const enabled: boolean = kit.init({} as never, { domain: 'redis' }).enabled;
+const plugin = kit.init({} as never, { domain: 'redis' }).plugin({ id: 'cluster-debug' });
+// @ts-expect-error A plugin may not have a configured metrics source.
+plugin.metrics.acquire();
+const pluginMetrics: { acquire: () => () => void } | undefined = plugin.metrics;
+if (pluginMetrics) {
+  const release: () => void = pluginMetrics.acquire();
+  release();
+}
 const breaker = kit.createBreaker({ name: 'api', store: kit.createMemoryBreakerStore(), isFailure: () => true });
 const clock = testing.createVirtualClock(0);
 const coord = testing.createFakeCoord({ clock });

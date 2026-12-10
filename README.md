@@ -2,7 +2,7 @@
 
 Shared runtime library for redkern Node-RED palettes. It registers no node types, editor resources, or runtime plugins by itself and has no runtime dependencies.
 
-> **Status:** Stable release, version `1.0.1`. Implemented: init/bind/plugin, naming, config, secrets, auth, admin/internal HTTP, metrics source lifecycle, Redis client factory, resilience, async, logging, and lifecycle.
+> **Status:** Stable release, version `1.6.0`. Implemented: init/bind/plugin, naming, config, secrets, auth, admin/internal HTTP, metrics source lifecycle, Redis client factory, resilience, async, logging, and lifecycle.
 
 ## Requirements
 
@@ -113,6 +113,10 @@ module.exports = function (RED) {
 ## Metrics source
 
 When `init` receives `metrics: { contentType, metrics }`, each node holds at most one lease from `k.metrics.acquire()` at a time; it can release and reacquire it, and the lease is released automatically on close. Disabled nodes and nodes with invalid configuration cannot acquire it. The palette-level source registers on the first lease, unregisters on the last, and re-announces after `redkern:metrics:discover`. V1 accepts only Prometheus text 0.0.4. The metrics receiver/aggregator remains palette-owned rather than part of kit.
+
+A plugin can acquire the same source with `rk.plugin({ id }).metrics.acquire()`. The returned release function is
+idempotent and must be called by the plugin during its own cleanup; plugin contexts do not have a Node-RED close hook.
+The plugin may release and reacquire its lease. Disabled palettes cannot acquire one.
 
 ## Circuit breaker
 

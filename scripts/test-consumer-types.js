@@ -28,7 +28,7 @@ try {
     ['--module', 'NodeNext', '--moduleResolution', 'nodenext']
   ];
   for (const mode of modes) {
-    execFileSync(compiler, [...mode, '--target', 'ES2022', '--noEmit', 'consumer.ts'], {
+    execFileSync(compiler, [...mode, '--target', 'ES2022', '--strictNullChecks', '--noEmit', 'consumer.ts'], {
       cwd: temporary,
       stdio: 'inherit'
     });

@@ -102,6 +102,10 @@ export function init(RED: any, options: any): {
     plugin({ id }?: {
         id?: string;
     }): {
+        track(promise: any, meta?: {}): Promise<boolean>;
+        metrics?: {
+            acquire: () => () => void;
+        };
         log: {
             error: (message: any, options: any) => void;
             warn: (message: any, options: any) => void;
@@ -122,6 +126,5 @@ export function init(RED: any, options: any): {
                 message: string;
             }>;
         };
-        track(promise: any, meta?: {}): Promise<boolean>;
     };
 };

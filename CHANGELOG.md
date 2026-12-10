@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0 - 2026-12-10
+
+- Allow plugins to acquire and explicitly release a configured metrics source.
+
 ## 1.5.1 - 2026-12-08
 
 - Admin route handlers receive the authenticated server `request.user` in the normalized request.

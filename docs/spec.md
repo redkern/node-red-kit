@@ -10,7 +10,7 @@ Runtime constructors call `RED.nodes.createNode(this, config)` before `rk.bind(t
 
 ## 2. Public API and architecture
 
-`init(RED, options)` creates palette state without I/O. `rk.bind(node)` creates one node context per initialized runtime node; duplicate bind is rejected. `rk.plugin({ id })` returns a long-lived plugin context without node status, input, startup, close, or node-owned resource APIs. Module state is limited to pure functions/classes/immutable constants. Independently loaded package copies do not share closures.
+`init(RED, options)` creates palette state without I/O. `rk.bind(node)` creates one node context per initialized runtime node; duplicate bind is rejected. `rk.plugin({ id })` returns a long-lived plugin context without node status, input, startup, close, or node-owned resource APIs. A configured metrics source can be leased by a plugin, which must release its lease explicitly. Module state is limited to pure functions/classes/immutable constants. Independently loaded package copies do not share closures.
 
 The root export contains `init`, `names`, `instanceId`, `parseConfig`, `readEnv`, `readSettings`, `secureCompare`, `extractToken`, `requireSecret`, `backoff`, `sleep`, `retry`, `withTimeout`, `createLimiter`, `classifyError`, `createBreaker`, `createMemoryBreakerStore`, `ConfigError`, and `PublicError`. The `./redis` subpath contains `createRedisClient`, `classifyRedisError`, `defineScripts`, `hashTag`, `createRedisBreakerStore`, and `createCoord`. The test-only `./testing` subpath contains `createVirtualClock` and `createFakeCoord` (section 8.1). `exports` also exposes `./package.json`; deep imports are unsupported. Types are generated from JSDoc and committed; consumer fixtures cover `node10`, `node16`, and `nodenext` resolution.
 
@@ -165,7 +165,7 @@ catch (error) { permit.failure(error); throw error; }
 - KIT-RDS-7. Scripts use defineCommand and never overwrite client methods.
 - KIT-RDS-8. Hash tags reject ambiguous brace input; key schema remains palette-owned.
 - KIT-RDS-9. Kit does not claim exactly-once or replay unknown destructive commands. Integration requires standalone, 3+ master cluster, replicas for failover, TLS hostname fixtures and fault-injection proxy.
-- KIT-MET-1. Metrics source is rk-owned and refcounted with node-owned acquire/release.
+- KIT-MET-1. Metrics source is rk-owned and refcounted with node-owned or explicitly released plugin-owned leases.
 - KIT-MET-2. Version 1 accepts Prometheus text 0.0.4 and rejects OpenMetrics.
 - KIT-MET-3. Sources use sourceId and versioned `redkern:metrics:*` events with safe rediscovery.
 - KIT-MET-4. Kit does not depend on prom-client or aggregate scrapes; receiver owns duplicate metric checks. [review]
